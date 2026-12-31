@@ -1,50 +1,65 @@
-const crypto = require('crypto');
-const { BOT_TOKEN } = process.env;
-const DB = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const KEY = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// Multi-account verify service. ENV: DATABASE_URL (Neon), BOT_TOKEN, STATUS_KEY
+const express = require('express'), crypto = require('crypto'), path = require('path'), { Pool } = require('pg');
+const app = express();
+app.use(express.json());
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 3 });
+const q = (t, p) => pool.query(t, p);
+const BOT = process.env.BOT_TOKEN, KEY = process.env.STATUS_KEY || '';
+const MSG = 'Multiple accounts detected. Your account has been banned.';
+const sha = v => crypto.createHash('sha256').update(String(v)).digest('hex');
+const tg = (m, b) => fetch(`https://api.telegram.org/bot${BOT}/${m}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).catch(() => {});
+const wrap = f => (req, res) => f(req, res).catch(e => { console.log(e.message); res.status(500).json({ error: 'Server error' }); });
 
-async function redis(...cmd) {
-  const r = await fetch(DB, { method: 'POST', headers: { Authorization: `Bearer ${KEY}` }, body: JSON.stringify(cmd) });
-  const d = await r.json();
-  if (d.error) throw new Error(d.error);
-  return d.result;
+let ready;
+const init = () => ready || (ready = q(`
+CREATE TABLE IF NOT EXISTS v_devices(user_id BIGINT PRIMARY KEY, device_hash TEXT NOT NULL DEFAULT '', exempt BOOL NOT NULL DEFAULT false, first_seen TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS v_bans(id BIGINT PRIMARY KEY, reason TEXT, created_at TIMESTAMPTZ DEFAULT now());`).catch(e => { ready = null; throw e; }));
+
+// Telegram signature check
+function verify(initData) {
+  if (!initData) return null;
+  const p = new URLSearchParams(initData), hash = p.get('hash'); p.delete('hash');
+  const str = [...p].map(([k, v]) => k + '=' + v).sort().join('\n');
+  const key = crypto.createHmac('sha256', 'WebAppData').update(BOT).digest();
+  if (crypto.createHmac('sha256', key).update(str).digest('hex') !== hash) return null;
+  if (Date.now() / 1000 - Number(p.get('auth_date')) > 86400) return null;
+  return JSON.parse(p.get('user'));
 }
 
-// Telegram signature check, so nobody can fake a user ID
-function getUser(initData) {
-  const p = new URLSearchParams(initData);
-  const hash = p.get('hash');
-  p.delete('hash');
-  const text = [...p].map(([k, v]) => `${k}=${v}`).sort().join('\n');
-  const secret = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
-  const mine = crypto.createHmac('sha256', secret).update(text).digest('hex');
-  const fresh = Date.now() / 1000 - Number(p.get('auth_date')) < 3600;
-  return mine === hash && fresh ? JSON.parse(p.get('user')) : null;
+const banned = async id => (await q('SELECT 1 FROM v_bans WHERE id=$1', [id])).rowCount > 0;
+
+// The first account on a device is kept; newer ones are banned
+async function multiCheck(id, device) {
+  if (await banned(id)) return true;
+  const dh = sha(device);
+  const me = (await q('INSERT INTO v_devices(user_id,device_hash) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET device_hash=$2 RETURNING first_seen, exempt', [id, dh])).rows[0];
+  if (me.exempt) return false;
+  const older = await q('SELECT 1 FROM v_devices WHERE device_hash=$1 AND user_id<>$2 AND first_seen<$3 LIMIT 1', [dh, id, me.first_seen]);
+  if (!older.rowCount) return false;
+  await q('INSERT INTO v_bans(id,reason) VALUES($1,$2) ON CONFLICT(id) DO NOTHING', [id, MSG]);
+  return true;
 }
 
-module.exports = async (req, res) => {
-  // GET is used by the bot's /menu command
-  if (req.method === 'GET') {
-    const id = String(req.query.user || '');
-    if (await redis('GET', `ban:${id}`)) return res.send('banned');
-    return res.send((await redis('GET', `ok:${id}`)) ? 'ok' : 'unverified');
-  }
-  const { initData, device } = req.body || {};
-  const user = initData && getUser(initData);
-  if (!user || !/^[0-9a-f-]{36}$/.test(device || '')) return res.status(401).json({ error: 'invalid' });
+app.post('/api/verify', wrap(async (req, res) => {
+  await init();
+  const u = verify(req.headers['x-init']);
+  if (!u) return res.status(401).json({ error: 'Open this page from the bot.' });
+  const device = String(req.headers['x-device'] || '').trim().slice(0, 100);
+  if (!device) return res.status(400).json({ error: 'Please reload.' });
+  const bad = await multiCheck(u.id, device);
+  await tg('sendMessage', { chat_id: u.id, text: bad ? '🚫 ' + MSG : '✅ Verified!',
+    ...(bad ? {} : { reply_markup: { inline_keyboard: [[{ text: '🏠 Main menu', callback_data: '/menu' }]] } }) });
+  res.json({ banned: bad });
+}));
 
-  const id = String(user.id);
-  await redis('SET', `device:${device}`, id, 'NX');   // first account owns the device
-  const banned = (await redis('GET', `device:${device}`)) !== id || !!(await redis('GET', `ban:${id}`));
-  await redis('SET', `${banned ? 'ban' : 'ok'}:${id}`, '1');
+app.get('/api/status', wrap(async (req, res) => {
+  if (!KEY || req.query.key !== KEY) return res.status(403).json({ error: 'Forbidden' });
+  await init();
+  const id = Number(req.query.id) || 0;
+  const status = await banned(id) ? 'banned' : (await q('SELECT 1 FROM v_devices WHERE user_id=$1', [id])).rowCount ? 'verified' : 'unverified';
+  res.json({ status, verified: status === 'verified' });
+}));
 
-  await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: user.id,
-      text: banned ? '🚫 Multi account detected. You are banned.' : '✅ Verified!',
-      reply_markup: banned ? undefined : { inline_keyboard: [[{ text: '🏠 Main menu', callback_data: '/menu' }]] },
-    }),
-  });
-  res.json({ banned });
-};
+app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+module.exports = app;
+if (require.main === module) app.listen(process.env.PORT || 3000);
