@@ -4,50 +4,54 @@
 <title>Verify</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:dark;--c:#4f8cff}
+:root{color-scheme:dark;--c:#4c8dff}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;color:#fff;font:16px/1.5 system-ui,sans-serif;
-background:radial-gradient(circle at 50% 0,#1c2f5e,#0a0e1a 65%)}
-.card{width:100%;max-width:340px;padding:32px 24px;text-align:center;border-radius:28px;background:#ffffff0d;border:1px solid #ffffff1a;box-shadow:0 20px 60px #0008;animation:up .5s ease}
-.icon{width:96px;height:96px;margin:0 auto 20px;display:grid;place-items:center;border-radius:50%;font-size:44px;border:3px solid var(--c);box-shadow:0 0 30px var(--c);transition:.3s}
-.load .icon{animation:pulse 1s infinite}
-.ok{--c:#2fd17c}.bad{--c:#ff5466}
-h1{margin:0 0 8px;font-size:23px}
-p{margin:0 0 24px;color:#aab4cc;overflow-wrap:anywhere}
-button{width:100%;padding:15px;border:0;border-radius:16px;font:700 17px system-ui;color:#fff;background:linear-gradient(135deg,#4f8cff,#8a5cff)}
-button:disabled{opacity:.5}
-@keyframes up{from{opacity:0;transform:translateY(20px)}}
-@keyframes pulse{50%{transform:scale(1.08)}}
-</style></head><body>
-<main class="card" id="card">
-  <div class="icon" id="icon">🛡️</div>
-  <h1 id="title">Account check</h1>
-  <p id="msg">We save a device ID to stop multiple accounts.</p>
-  <button id="btn">Verify</button>
-</main>
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;background:#0b0f17;color:#f4f6fb;font:16px/1.6 system-ui,sans-serif}
+.ring{position:relative;width:132px;height:132px;margin-bottom:32px;display:grid;place-items:center}
+.ring::before,.ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid #ffffff12}
+.ring::after{border-color:var(--c) transparent transparent transparent}
+.load .ring::after{animation:spin .9s linear infinite}
+.ok{--c:#30c985}.bad{--c:#ff5a67}
+.ok .ring::after,.bad .ring::after{border-color:var(--c)}
+svg{width:58px;height:58px;fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:0 0 8px;font-size:24px}
+p{margin:0;max-width:290px;color:#98a2b8;overflow-wrap:anywhere}
+button{margin-top:28px;width:100%;max-width:280px;padding:15px;border:0;border-radius:14px;background:var(--c);color:#fff;font:600 16px system-ui}
+[hidden]{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style></head><body class="load">
+<div class="ring"><svg viewBox="0 0 24 24"><path id="icon"></path></svg></div>
+<h1 id="title">Checking your account</h1>
+<p id="msg">Please wait. A device ID is saved to stop multiple accounts.</p>
+<button id="btn" hidden>Try again</button>
 <script>
 const tg = window.Telegram.WebApp, $ = id => document.getElementById(id);
-tg.ready(); tg.expand();
-function show(state, icon, title, text) {
-  $('card').className = 'card ' + state;
-  $('icon').textContent = icon; $('title').textContent = title; $('msg').textContent = text;
+const SHIELD = 'M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.600-7-5.400-7-10V6z';
+const ICONS = { load: SHIELD, ok: 'M5 12.500l4.500 4.500L19 7.500', bad: 'M7 7l10 10M17 7L7 17' };
+function show(state, title, text) {
+  document.body.className = state;
+  $('icon').setAttribute('d', ICONS[state]);
+  $('title').textContent = title; $('msg').textContent = text;
 }
-$('btn').onclick = async () => {
-  $('btn').disabled = true;
-  show('load', '🔍', 'Checking...', 'Please wait a moment.');
+async function check() {
+  $('btn').hidden = true;
+  show('load', 'Checking your account', 'Please wait. A device ID is saved to stop multiple accounts.');
   try {
     let id = localStorage.getItem('device_installation_id');
     if (!id) { id = crypto.randomUUID(); localStorage.setItem('device_installation_id', id); }
     const r = await fetch('/api/verify', { method: 'POST', headers: { 'x-init': tg.initData, 'x-device': id } });
     const j = await r.json().catch(() => ({ error: 'Server problem (' + r.status + ')' }));
-    if (!r.ok || j.error) throw new Error(j.error || 'Try again.');
-    if (j.banned) show('bad', '🚫', 'Banned', 'Multiple accounts detected.');
-    else show('ok', '✅', 'Verified', 'Go back to the chat.');
-    $('btn').hidden = true;
-    setTimeout(() => tg.close(), 2000);
+    if (!r.ok || j.error) throw new Error(j.error || 'Please try again.');
+    if (j.banned) show('bad', 'Account banned', 'Multiple accounts detected.');
+    else show('ok', 'Verified', 'You can go back to the chat.');
+    setTimeout(() => tg.close(), 2500);
   } catch (e) {
-    show('bad', '⚠️', 'Something went wrong', e.message);
-    $('btn').textContent = 'Try again'; $('btn').disabled = false;
+    show('bad', 'Something went wrong', e.message);
+    $('btn').hidden = false;
   }
-};
+}
+tg.ready(); tg.expand();
+$('btn').onclick = check;
+check();
 </script></body></html>
