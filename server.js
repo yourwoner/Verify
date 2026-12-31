@@ -40,6 +40,20 @@ async function multiCheck(id, device) {
   return true;
 }
 
+// Main menu, same as the bot's main_menu command
+async function sendMenu(u) {
+  const name = String(u.first_name || 'User').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const em = (id, e) => `<tg-emoji emoji-id="${id}">${e}</tg-emoji>`;
+  const text = `${em('5859691201250201986', '👋')} <b>Welcome ${name}!</b>\n\n${em('5456140674028019486', '🎯')} <b>Main Menu</b>\n\nChoose an option below and <b>earn more Birr</b>:`;
+  const rows = fancy => [
+    [['Balance', 'success', '6190336264940559752'], ['Referrals', 'primary', '5944970130554359187']],
+    [['Withdrawal', 'danger', '6053003027793578665'], ['Set Wallet', 'success', '5424818078833715060']]
+  ].map(r => r.map(([t, style, icon]) => fancy ? { text: t, style, icon_custom_emoji_id: icon } : { text: t }));
+  const send = fancy => tg('sendMessage', { chat_id: u.id, text, parse_mode: 'HTML', reply_markup: { keyboard: rows(fancy), resize_keyboard: true } });
+  const r = await send(true);
+  if (!r || !r.ok) await send(false);
+}
+
 app.post('/api/verify', wrap(async (req, res) => {
   const missing = ['DATABASE_URL', 'BOT_TOKEN'].filter(k => !process.env[k]);
   if (missing.length) return res.status(500).json({ error: 'Missing: ' + missing.join(', ') });
@@ -49,8 +63,9 @@ app.post('/api/verify', wrap(async (req, res) => {
   const device = String(req.headers['x-device'] || '').trim().slice(0, 100);
   if (!device) return res.status(400).json({ error: 'Please reload.' });
   const bad = await multiCheck(u.id, device);
-  await tg('sendMessage', { chat_id: u.id, text: bad ? '🚫 ' + MSG : '✅ Verified!',
-    ...(bad ? {} : { reply_markup: { inline_keyboard: [[{ text: '🏠 Main menu', callback_data: '/menu' }]] } }) });
+  // No "Verified" message: open the main menu directly
+  if (bad) await tg('sendMessage', { chat_id: u.id, text: '🚫 ' + MSG, reply_markup: { remove_keyboard: true } });
+  else await sendMenu(u);
   res.json({ banned: bad });
 }));
 
