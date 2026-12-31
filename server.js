@@ -8,7 +8,7 @@ const BOT = process.env.BOT_TOKEN, KEY = process.env.STATUS_KEY || '';
 const MSG = 'Multiple accounts detected. Your account has been banned.';
 const sha = v => crypto.createHash('sha256').update(String(v)).digest('hex');
 const tg = (m, b) => fetch(`https://api.telegram.org/bot${BOT}/${m}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).catch(() => {});
-const wrap = f => (req, res) => f(req, res).catch(e => { console.log(e.message); res.status(500).json({ error: 'Server error' }); });
+const wrap = f => (req, res) => f(req, res).catch(e => { console.log(e.message); res.status(500).json({ error: 'Server error: ' + (e.code || 'check Vercel logs') }); });
 
 let ready;
 const init = () => ready || (ready = q(`
@@ -41,6 +41,8 @@ async function multiCheck(id, device) {
 }
 
 app.post('/api/verify', wrap(async (req, res) => {
+  const missing = ['DATABASE_URL', 'BOT_TOKEN'].filter(k => !process.env[k]);
+  if (missing.length) return res.status(500).json({ error: 'Missing: ' + missing.join(', ') });
   await init();
   const u = verify(req.headers['x-init']);
   if (!u) return res.status(401).json({ error: 'Open this page from the bot.' });
