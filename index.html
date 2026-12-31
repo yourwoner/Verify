@@ -1,30 +1,53 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Verify</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:dark}
-body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;padding:24px;text-align:center;background:#101010;color:#fff;font:16px/1.5 system-ui,sans-serif}
-p{color:#b8b8b8;max-width:300px}
-button{width:260px;padding:14px;border:0;border-radius:14px;background:#ff8a24;color:#101010;font:700 17px system-ui}
-button:disabled{opacity:.55}
+:root{color-scheme:dark;--c:#4f8cff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;color:#fff;font:16px/1.5 system-ui,sans-serif;
+background:radial-gradient(circle at 50% 0,#1c2f5e,#0a0e1a 65%)}
+.card{width:100%;max-width:340px;padding:32px 24px;text-align:center;border-radius:28px;background:#ffffff0d;border:1px solid #ffffff1a;box-shadow:0 20px 60px #0008;animation:up .5s ease}
+.icon{width:96px;height:96px;margin:0 auto 20px;display:grid;place-items:center;border-radius:50%;font-size:44px;border:3px solid var(--c);box-shadow:0 0 30px var(--c);transition:.3s}
+.load .icon{animation:pulse 1s infinite}
+.ok{--c:#2fd17c}.bad{--c:#ff5466}
+h1{margin:0 0 8px;font-size:23px}
+p{margin:0 0 24px;color:#aab4cc;overflow-wrap:anywhere}
+button{width:100%;padding:15px;border:0;border-radius:16px;font:700 17px system-ui;color:#fff;background:linear-gradient(135deg,#4f8cff,#8a5cff)}
+button:disabled{opacity:.5}
+@keyframes up{from{opacity:0;transform:translateY(20px)}}
+@keyframes pulse{50%{transform:scale(1.08)}}
 </style></head><body>
-<h2>Account check</h2>
-<p id="msg">We save a device ID to stop multiple accounts.</p>
-<button id="btn">Verify</button>
+<main class="card" id="card">
+  <div class="icon" id="icon">🛡️</div>
+  <h1 id="title">Account check</h1>
+  <p id="msg">We save a device ID to stop multiple accounts.</p>
+  <button id="btn">Verify</button>
+</main>
 <script>
-const tg = window.Telegram.WebApp, msg = document.getElementById('msg'), btn = document.getElementById('btn');
+const tg = window.Telegram.WebApp, $ = id => document.getElementById(id);
 tg.ready(); tg.expand();
-btn.onclick = async () => {
-  btn.disabled = true; msg.textContent = 'Checking...';
+function show(state, icon, title, text) {
+  $('card').className = 'card ' + state;
+  $('icon').textContent = icon; $('title').textContent = title; $('msg').textContent = text;
+}
+$('btn').onclick = async () => {
+  $('btn').disabled = true;
+  show('load', '🔍', 'Checking...', 'Please wait a moment.');
   try {
     let id = localStorage.getItem('device_installation_id');
     if (!id) { id = crypto.randomUUID(); localStorage.setItem('device_installation_id', id); }
     const r = await fetch('/api/verify', { method: 'POST', headers: { 'x-init': tg.initData, 'x-device': id } });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error);
-    msg.textContent = j.banned ? 'Multiple accounts detected. You are banned.' : 'Verified. Go back to the chat.';
-    btn.hidden = true; setTimeout(() => tg.close(), 2000);
-  } catch (e) { msg.textContent = e.message || 'Try again.'; btn.disabled = false; }
+    const j = await r.json().catch(() => ({ error: 'Server problem (' + r.status + ')' }));
+    if (!r.ok || j.error) throw new Error(j.error || 'Try again.');
+    if (j.banned) show('bad', '🚫', 'Banned', 'Multiple accounts detected.');
+    else show('ok', '✅', 'Verified', 'Go back to the chat.');
+    $('btn').hidden = true;
+    setTimeout(() => tg.close(), 2000);
+  } catch (e) {
+    show('bad', '⚠️', 'Something went wrong', e.message);
+    $('btn').textContent = 'Try again'; $('btn').disabled = false;
+  }
 };
 </script></body></html>
