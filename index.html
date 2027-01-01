@@ -1,46 +1,179 @@
+```html
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Verify</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
 <style>
-:root{color-scheme:dark;--c:#4c8dff}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;background:#0b0f17;color:#f4f6fb;font:16px/1.6 system-ui,sans-serif}
-.ring{position:relative;width:132px;height:132px;margin-bottom:32px;display:grid;place-items:center}
-.ring::before,.ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid #ffffff12}
-.ring::after{border-color:var(--c) transparent transparent transparent}
-.load .ring::after{animation:spin .9s linear infinite}
-.ok{--c:#30c985}.bad{--c:#ff5a67}
-.ok .ring::after,.bad .ring::after{border-color:var(--c)}
-svg{width:58px;height:58px;fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-h1{margin:0 0 8px;font-size:24px}
-p{margin:0;max-width:290px;color:#98a2b8;overflow-wrap:anywhere}
-button{margin-top:28px;width:100%;max-width:280px;padding:15px;border:0;border-radius:14px;background:var(--c);color:#fff;font:600 16px system-ui}
-[hidden]{display:none}
-@keyframes spin{to{transform:rotate(360deg)}}
-</style></head><body class="load">
-<div class="ring"><svg viewBox="0 0 24 24"><path id="icon"></path></svg></div>
+:root {
+  color-scheme: dark;
+  --c: #4c8dff;
+  --bg: #080c14;
+  --card: #111827;
+  --muted: #8995aa;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 35%, #17294b 0%, transparent 55%),
+    var(--bg);
+  color: #f4f6fb;
+  font: 15px/1.6 system-ui, sans-serif;
+}
+
+.ring {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  margin-bottom: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #17243b, #0c1423);
+  box-shadow:
+    0 0 50px #4c8dff12,
+    inset 0 0 25px #ffffff05;
+}
+
+.ring::before,
+.ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #ffffff12;
+}
+
+.ring::after {
+  border-color: var(--c) transparent transparent transparent;
+  border-width: 3px;
+}
+
+.load .ring::after {
+  animation: spin .9s linear infinite;
+}
+
+.ok { --c: #30c985; }
+.bad { --c: #ff5a67; }
+
+.ok .ring::after,
+.bad .ring::after {
+  border-color: var(--c);
+}
+
+svg {
+  width: 64px;
+  height: 64px;
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--c), transparent 65%));
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -.7px;
+}
+
+p {
+  margin: 0;
+  max-width: 290px;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+button {
+  margin-top: 30px;
+  width: 100%;
+  max-width: 280px;
+  padding: 15px;
+  border: 1px solid #ffffff12;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--c), #3268db);
+  color: #fff;
+  font: 650 15px system-ui;
+  cursor: pointer;
+  box-shadow: 0 8px 25px #4c8dff25;
+  transition: transform .2s, opacity .2s;
+}
+
+button:active {
+  transform: scale(.97);
+}
+
+[hidden] { display: none; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-height: 550px) {
+  .ring {
+    width: 105px;
+    height: 105px;
+    margin-bottom: 18px;
+  }
+}
+</style>
+</head>
+
+<body class="load">
+
+<div class="ring">
+  <svg viewBox="0 0 24 24">
+    <path id="icon"></path>
+  </svg>
+</div>
+
 <h1 id="title">Checking your account</h1>
 <p id="msg">Please wait. A device ID is saved to stop multiple accounts.</p>
+
 <button id="btn" hidden>Try again</button>
+
 <script>
 const tg = window.Telegram.WebApp, $ = id => document.getElementById(id);
 const SHIELD = 'M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.600-7-5.400-7-10V6z';
 const ICONS = { load: SHIELD, ok: 'M5 12.500l4.500 4.500L19 7.500', bad: 'M7 7l10 10M17 7L7 17' };
+
 function show(state, title, text) {
   document.body.className = state;
   $('icon').setAttribute('d', ICONS[state]);
-  $('title').textContent = title; $('msg').textContent = text;
+  $('title').textContent = title;
+  $('msg').textContent = text;
 }
+
 async function check() {
   $('btn').hidden = true;
   show('load', 'Checking your account', 'Please wait. A device ID is saved to stop multiple accounts.');
   try {
     let id = localStorage.getItem('device_installation_id');
-    if (!id) { id = crypto.randomUUID(); localStorage.setItem('device_installation_id', id); }
-    const r = await fetch('/api/verify', { method: 'POST', headers: { 'x-init': tg.initData, 'x-device': id } });
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem('device_installation_id', id);
+    }
+    const r = await fetch('/api/verify', {
+      method: 'POST',
+      headers: { 'x-init': tg.initData, 'x-device': id }
+    });
     const j = await r.json().catch(() => ({ error: 'Server problem (' + r.status + ')' }));
     if (!r.ok || j.error) throw new Error(j.error || 'Please try again.');
     if (j.banned) show('bad', 'Account banned', 'Multiple accounts detected.');
@@ -51,7 +184,12 @@ async function check() {
     $('btn').hidden = false;
   }
 }
-tg.ready(); tg.expand();
+
+tg.ready();
+tg.expand();
 $('btn').onclick = check;
 check();
-</script></body></html>
+</script>
+</body>
+</html>
+```
