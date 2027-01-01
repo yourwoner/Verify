@@ -4,19 +4,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SECURE ACCESS</title>
+<title>System Verification</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
 :root{
   color-scheme:dark;
-  --c:#00ff41;
-  --red:#ff304f;
+  --green:#00ff41;
+  --red:#ff2638;
   --bg:#020403;
-  --panel:#080d09;
-  --muted:#718477;
-  --border:#163b20;
+  --panel:#050a07;
+  --muted:#65776b;
+  --border:#173b25;
 }
 
 *{box-sizing:border-box}
@@ -29,67 +29,153 @@ body{
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  padding:24px;
+  padding:22px;
   text-align:center;
   background:#020403;
-  color:#d8ffe0;
+  color:#c8d8cc;
   font:14px/1.6 "Courier New",monospace;
-  overflow:hidden;
   position:relative;
+  overflow:hidden;
 }
 
-/* Terminal background */
+/* Background grid */
 body::before{
   content:"";
-  position:absolute;
+  position:fixed;
   inset:0;
   background:
-    radial-gradient(ellipse at center,#102015 0%,#020403 75%),
-    repeating-linear-gradient(
-      0deg,
-      transparent 0px,
-      transparent 3px,
-      #00ff4108 4px
-    );
+    linear-gradient(#00ff4108 1px,transparent 1px),
+    linear-gradient(90deg,#00ff4108 1px,transparent 1px);
+  background-size:30px 30px;
   pointer-events:none;
 }
 
-/* Scanline */
+/* CRT scanlines */
 body::after{
   content:"";
-  position:absolute;
+  position:fixed;
   inset:0;
   background:repeating-linear-gradient(
     to bottom,
     transparent 0px,
-    transparent 2px,
-    #00ff4109 3px,
-    transparent 4px
+    transparent 3px,
+    #00000065 4px
   );
   pointer-events:none;
+  z-index:5;
+}
+
+.terminal{
+  width:100%;
+  max-width:390px;
+  padding:22px 18px;
+  background:rgba(4,9,6,.97);
+  border:1px solid #1b5730;
+  border-radius:5px;
+  box-shadow:
+    0 0 8px #00ff4120,
+    0 0 30px #00ff4110,
+    inset 0 0 25px #00ff4108;
+  position:relative;
+  z-index:2;
+}
+
+/* Corner details */
+.terminal::before,
+.terminal::after{
+  content:"";
+  position:absolute;
+  width:15px;
+  height:15px;
+  border-color:var(--green);
+  border-style:solid;
+  pointer-events:none;
+}
+
+.terminal::before{
+  top:-1px;
+  left:-1px;
+  border-width:2px 0 0 2px;
+}
+
+.terminal::after{
+  bottom:-1px;
+  right:-1px;
+  border-width:0 2px 2px 0;
+}
+
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding-bottom:13px;
+  border-bottom:1px solid #173b25;
+  margin-bottom:19px;
+  font-size:10px;
+  letter-spacing:1.5px;
+  color:#7a9982;
+}
+
+.dots{
+  display:flex;
+  gap:5px;
+}
+
+.dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#29372d;
+}
+
+.dot:nth-child(1){background:#ff3548}
+.dot:nth-child(2){background:#ffbd35}
+.dot:nth-child(3){background:#00df70}
+
+.system{
+  text-align:left;
+  font-size:11px;
+  line-height:1.9;
+  margin-bottom:23px;
+  color:#8b9e90;
+  border-left:2px solid #1c4a2a;
+  padding-left:12px;
+}
+
+.system-line{
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+.green{color:var(--green)}
+.red{color:var(--red)}
+.dim{color:#50675a}
+
+.blink{
+  animation:blink 1s steps(2,start) infinite;
+}
+
+@keyframes blink{
+  to{visibility:hidden}
 }
 
 .ring{
   position:relative;
-  width:145px;
-  height:145px;
-  margin-bottom:30px;
+  width:105px;
+  height:105px;
+  margin:0 auto 22px;
   display:grid;
   place-items:center;
-  background:#050b07;
-  border:1px solid #00ff4155;
+  border:1px solid #174a29;
   border-radius:50%;
-  box-shadow:
-    0 0 15px #00ff4125,
-    0 0 40px #00ff4110,
-    inset 0 0 25px #00ff4110;
-  z-index:1;
+  background:#030a05;
+  box-shadow:0 0 22px #00ff4115;
 }
 
 .ring::before{
   content:"";
   position:absolute;
-  inset:-9px;
+  inset:-8px;
   border:1px dashed #00ff4140;
   border-radius:50%;
   animation:spin 12s linear infinite;
@@ -100,16 +186,18 @@ body::after{
   position:absolute;
   inset:0;
   border-radius:50%;
-  border:3px solid #00ff4110;
+  border:2px solid #ffffff0b;
+  border-top-color:var(--c);
+  border-right-color:transparent;
+  filter:drop-shadow(0 0 5px var(--c));
 }
 
 .load .ring::after{
-  border-top-color:var(--c);
   animation:spin .9s linear infinite;
 }
 
-.ok{--c:#00ff41}
-.bad{--c:#ff304f}
+.ok{--c:var(--green)}
+.bad{--c:var(--red)}
 
 .ok .ring::after,
 .bad .ring::after{
@@ -117,71 +205,80 @@ body::after{
 }
 
 svg{
-  width:62px;
-  height:62px;
+  width:47px;
+  height:47px;
   fill:none;
   stroke:var(--c);
-  stroke-width:1.5;
+  stroke-width:1.6;
   stroke-linecap:round;
   stroke-linejoin:round;
-  filter:drop-shadow(0 0 8px var(--c));
+  filter:drop-shadow(0 0 7px var(--c));
 }
 
 h1{
-  margin:0 0 14px;
-  font-size:22px;
+  margin:0 0 9px;
+  font-size:19px;
   font-weight:700;
-  letter-spacing:3px;
+  letter-spacing:2px;
   color:var(--c);
   text-shadow:0 0 10px var(--c);
   text-transform:uppercase;
-  z-index:1;
 }
 
 p{
-  margin:0;
-  max-width:300px;
-  color:#8ba795;
-  font-size:13px;
+  margin:0 auto;
+  max-width:290px;
+  color:#87998c;
+  font-size:12px;
   overflow-wrap:anywhere;
-  z-index:1;
 }
 
-/* Terminal panel */
-body{
-  isolation:isolate;
+.status{
+  margin-top:22px;
+  padding:10px;
+  border:1px solid #163923;
+  background:#030a05;
+  text-align:left;
+  font-size:10px;
+  color:#72927b;
 }
 
-.ring,h1,p,button{
-  position:relative;
-  z-index:1;
+.status-row{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
 }
+
+.status-row+ .status-row{margin-top:5px}
 
 button{
-  margin-top:28px;
+  margin-top:20px;
   width:100%;
   max-width:280px;
-  padding:15px;
+  padding:13px;
   border:1px solid var(--c);
   border-radius:3px;
-  background:#061108;
+  background:#07130a;
   color:var(--c);
-  font:700 14px "Courier New",monospace;
-  letter-spacing:3px;
-  text-transform:uppercase;
+  font:700 12px "Courier New",monospace;
+  letter-spacing:2px;
   cursor:pointer;
-  box-shadow:0 0 12px #00ff4120;
+  text-transform:uppercase;
+  box-shadow:0 0 12px #00ff4115;
   transition:.2s;
 }
 
 button:hover{
   background:var(--c);
   color:#000;
-  box-shadow:0 0 25px var(--c);
+  box-shadow:0 0 20px var(--c);
 }
 
-button:active{
-  transform:scale(.97);
+.footer{
+  margin-top:17px;
+  font-size:9px;
+  color:#3d5845;
+  letter-spacing:1.5px;
 }
 
 [hidden]{display:none}
@@ -190,22 +287,66 @@ button:active{
   to{transform:rotate(360deg)}
 }
 
+@media(max-width:360px){
+  .terminal{padding:17px 12px}
+  h1{font-size:16px}
+}
 </style>
 </head>
 
 <body class="load">
 
-<div class="ring">
-  <svg viewBox="0 0 24 24">
-    <path id="icon"></path>
-  </svg>
+<div class="terminal">
+
+  <div class="topbar">
+    <div class="dots">
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </div>
+    <span>SECURITY TERMINAL v2.0</span>
+    <span class="green">● ONLINE</span>
+  </div>
+
+  <div class="system">
+    <div class="system-line"><span class="green">[ SYSTEM ]</span> Initializing security module...</div>
+    <div class="system-line"><span class="green">[ SYSTEM ]</span> Loading verification engine...</div>
+    <div class="system-line"><span class="green">[ SYSTEM ]</span> Establishing secure session...</div>
+    <div class="system-line"><span class="dim">[ STATUS ]</span> Awaiting response<span class="blink green">_</span></div>
+  </div>
+
+  <div class="ring">
+    <svg viewBox="0 0 24 24">
+      <path id="icon"></path>
+    </svg>
+  </div>
+
+  <h1 id="title">Checking your account</h1>
+
+  <p id="msg">Please wait. A device ID is saved to stop multiple accounts.</p>
+
+  <div class="status">
+    <div class="status-row">
+      <span>CONNECTION</span>
+      <span class="green">ENCRYPTED</span>
+    </div>
+    <div class="status-row">
+      <span>IDENTITY CHECK</span>
+      <span class="green">ACTIVE</span>
+    </div>
+    <div class="status-row">
+      <span>DEVICE MONITOR</span>
+      <span class="green">RUNNING</span>
+    </div>
+  </div>
+
+  <button id="btn" hidden>TRY AGAIN</button>
+
+  <div class="footer">
+    AUTHORIZED ACCESS ONLY // SECURITY PROTOCOL
+  </div>
+
 </div>
-
-<h1 id="title">INITIALIZING...</h1>
-
-<p id="msg">[ SYSTEM ] Establishing secure connection. Please wait...</p>
-
-<button id="btn" hidden>RETRY CONNECTION</button>
 
 <script>
 const tg = window.Telegram.WebApp, $ = id => document.getElementById(id);
@@ -228,7 +369,7 @@ function show(state, title, text) {
 async function check() {
   $('btn').hidden = true;
 
-  show('load', 'INITIALIZING...', '[ SYSTEM ] Establishing secure connection. Please wait...');
+  show('load', 'Checking your account', 'Please wait. A device ID is saved to stop multiple accounts.');
 
   try {
     let id = localStorage.getItem('device_installation_id');
@@ -254,14 +395,14 @@ async function check() {
       throw new Error(j.error || 'Please try again.');
 
     if (j.banned)
-      show('bad', 'ACCESS DENIED', '[ SECURITY ] Multiple accounts detected.');
+      show('bad', 'Account banned', 'Multiple accounts detected.');
     else
-      show('ok', 'ACCESS GRANTED', '[ SYSTEM ] Identity verified. Return to Telegram.');
+      show('ok', 'Verified', 'You can go back to the chat.');
 
     setTimeout(() => tg.close(), 2500);
 
   } catch (e) {
-    show('bad', 'CONNECTION ERROR', '[ ERROR ] ' + e.message);
+    show('bad', 'Something went wrong', e.message);
     $('btn').hidden = false;
   }
 }
