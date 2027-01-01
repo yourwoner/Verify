@@ -1,137 +1,169 @@
+
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Verify</title>
+
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
-:root {
-  color-scheme: dark;
-  --c: #4c8dff;
-  --bg: #080c14;
-  --card: #111827;
-  --muted: #8995aa;
+:root{
+  color-scheme:dark;
+  --c:#00ff88;
+  --bg:#030806;
+  --panel:#07130e;
+  --muted:#648b76;
+  --border:#123c28;
 }
 
-* { box-sizing: border-box; }
+*{box-sizing:border-box}
 
-html, body { height: 100%; }
+html,body{height:100%}
 
-body {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  text-align: center;
+body{
+  margin:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:32px;
+  text-align:center;
   background:
-    radial-gradient(ellipse at 50% 35%, #17294b 0%, transparent 55%),
-    var(--bg);
-  color: #f4f6fb;
-  font: 15px/1.6 system-ui, sans-serif;
+    radial-gradient(ellipse at center,#092416 0%,#030806 65%);
+  color:#eafff2;
+  font:15px/1.6 'Courier New',monospace;
+  position:relative;
+  overflow:hidden;
 }
 
-.ring {
-  position: relative;
-  width: 150px;
-  height: 150px;
-  margin-bottom: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #17243b, #0c1423);
+/* Cyber grid */
+body::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background-image:
+    linear-gradient(#00ff8809 1px,transparent 1px),
+    linear-gradient(90deg,#00ff8809 1px,transparent 1px);
+  background-size:35px 35px;
+  pointer-events:none;
+}
+
+/* Scanlines */
+body::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:repeating-linear-gradient(
+    transparent 0px,
+    transparent 3px,
+    #00ff8808 4px
+  );
+  pointer-events:none;
+}
+
+.ring{
+  position:relative;
+  width:132px;
+  height:132px;
+  margin-bottom:32px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:#06150d;
   box-shadow:
-    0 0 50px #4c8dff12,
-    inset 0 0 25px #ffffff05;
+    0 0 25px #00ff8820,
+    inset 0 0 25px #00ff8810;
+  border:1px solid #00ff8840;
+  z-index:1;
 }
 
 .ring::before,
-.ring::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2px solid #ffffff12;
+.ring::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  border:3px solid #00ff8815;
 }
 
-.ring::after {
-  border-color: var(--c) transparent transparent transparent;
-  border-width: 3px;
+.ring::after{
+  border-color:var(--c) transparent transparent transparent;
+  filter:drop-shadow(0 0 5px var(--c));
 }
 
-.load .ring::after {
-  animation: spin .9s linear infinite;
+.load .ring::after{
+  animation:spin .9s linear infinite;
 }
 
-.ok { --c: #30c985; }
-.bad { --c: #ff5a67; }
+.ok{--c:#00ff88}
+.bad{--c:#ff365f}
 
 .ok .ring::after,
-.bad .ring::after {
-  border-color: var(--c);
+.bad .ring::after{
+  border-color:var(--c);
 }
 
-svg {
-  width: 64px;
-  height: 64px;
-  fill: none;
-  stroke: var(--c);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--c), transparent 65%));
+svg{
+  width:58px;
+  height:58px;
+  fill:none;
+  stroke:var(--c);
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  filter:drop-shadow(0 0 7px var(--c));
 }
 
-h1 {
-  margin: 0 0 10px;
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -.7px;
+h1{
+  margin:0 0 12px;
+  font-size:23px;
+  font-weight:700;
+  letter-spacing:2px;
+  color:var(--c);
+  text-shadow:0 0 12px var(--c);
+  z-index:1;
 }
 
-p {
-  margin: 0;
-  max-width: 290px;
-  color: var(--muted);
-  font-size: 14px;
-  overflow-wrap: anywhere;
+p{
+  margin:0;
+  max-width:290px;
+  color:#82a994;
+  overflow-wrap:anywhere;
+  z-index:1;
 }
 
-button {
-  margin-top: 30px;
-  width: 100%;
-  max-width: 280px;
-  padding: 15px;
-  border: 1px solid #ffffff12;
-  border-radius: 14px;
-  background: linear-gradient(135deg, var(--c), #3268db);
-  color: #fff;
-  font: 650 15px system-ui;
-  cursor: pointer;
-  box-shadow: 0 8px 25px #4c8dff25;
-  transition: transform .2s, opacity .2s;
+button{
+  margin-top:28px;
+  width:100%;
+  max-width:280px;
+  padding:15px;
+  border:1px solid var(--c);
+  border-radius:5px;
+  background:#092217;
+  color:var(--c);
+  font:700 15px 'Courier New',monospace;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  box-shadow:0 0 15px #00ff8825;
+  cursor:pointer;
+  z-index:1;
+  transition:.2s;
 }
 
-button:active {
-  transform: scale(.97);
+button:hover{
+  background:var(--c);
+  color:#030806;
+  box-shadow:0 0 25px var(--c);
 }
 
-[hidden] { display: none; }
+[hidden]{display:none}
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+@keyframes spin{
+  to{transform:rotate(360deg)}
 }
 
-@media (max-height: 550px) {
-  .ring {
-    width: 105px;
-    height: 105px;
-    margin-bottom: 18px;
-  }
-}
 </style>
 </head>
 
@@ -143,15 +175,22 @@ button:active {
   </svg>
 </div>
 
-<h1 id="title">Checking your account</h1>
+<h1 id="title">CHECKING YOUR ACCOUNT</h1>
+
 <p id="msg">Please wait. A device ID is saved to stop multiple accounts.</p>
 
-<button id="btn" hidden>Try again</button>
+<button id="btn" hidden>TRY AGAIN</button>
 
 <script>
 const tg = window.Telegram.WebApp, $ = id => document.getElementById(id);
+
 const SHIELD = 'M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.600-7-5.400-7-10V6z';
-const ICONS = { load: SHIELD, ok: 'M5 12.500l4.500 4.500L19 7.500', bad: 'M7 7l10 10M17 7L7 17' };
+
+const ICONS = {
+  load: SHIELD,
+  ok: 'M5 12.500l4.500 4.500L19 7.500',
+  bad: 'M7 7l10 10M17 7L7 17'
+};
 
 function show(state, title, text) {
   document.body.className = state;
@@ -162,22 +201,39 @@ function show(state, title, text) {
 
 async function check() {
   $('btn').hidden = true;
+
   show('load', 'Checking your account', 'Please wait. A device ID is saved to stop multiple accounts.');
+
   try {
     let id = localStorage.getItem('device_installation_id');
+
     if (!id) {
       id = crypto.randomUUID();
       localStorage.setItem('device_installation_id', id);
     }
+
     const r = await fetch('/api/verify', {
       method: 'POST',
-      headers: { 'x-init': tg.initData, 'x-device': id }
+      headers: {
+        'x-init': tg.initData,
+        'x-device': id
+      }
     });
-    const j = await r.json().catch(() => ({ error: 'Server problem (' + r.status + ')' }));
-    if (!r.ok || j.error) throw new Error(j.error || 'Please try again.');
-    if (j.banned) show('bad', 'Account banned', 'Multiple accounts detected.');
-    else show('ok', 'Verified', 'You can go back to the chat.');
+
+    const j = await r.json().catch(() => ({
+      error: 'Server problem (' + r.status + ')'
+    }));
+
+    if (!r.ok || j.error)
+      throw new Error(j.error || 'Please try again.');
+
+    if (j.banned)
+      show('bad', 'Account banned', 'Multiple accounts detected.');
+    else
+      show('ok', 'Verified', 'You can go back to the chat.');
+
     setTimeout(() => tg.close(), 2500);
+
   } catch (e) {
     show('bad', 'Something went wrong', e.message);
     $('btn').hidden = false;
@@ -186,8 +242,11 @@ async function check() {
 
 tg.ready();
 tg.expand();
+
 $('btn').onclick = check;
+
 check();
 </script>
+
 </body>
 </html>
